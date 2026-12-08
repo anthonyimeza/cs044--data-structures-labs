@@ -92,6 +92,7 @@ class RecallService {
         return Set.copyOf(rawMaterials);
     }
 
+    //DFS Search (Checks for null or no children), then recursively searches
     private void collectRawMaterials(TreeNode node, Set<String> rawMaterials) {
         if (node == null) {
             return;
@@ -129,6 +130,7 @@ class RecallService {
         return Set.copyOf(impactedProducts);
     }
 
+    //DFS Search (Checks for null then checks if node is match) recursively searches until traget is found
     private boolean containsNodeId (TreeNode current, String targetId) {
         if (current == null) {
             return false;
