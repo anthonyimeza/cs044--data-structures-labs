@@ -3,6 +3,12 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+/* RecallService handles the linking and flagging logic of the products
+ *
+ * Utilizes nodeIndex for a fast look-up service for the TreeNodes
+ * finishedProductIds for Tracking Top products
+ */
+
 class RecallService {
 
 
@@ -64,6 +70,10 @@ class RecallService {
         finishedProductsIds.remove(childKey);
     }
 
+    public int getRegisteredNodeCount() {
+        return nodeIndex.size();
+    }
+
     public Set<String> getRawMaterials (String productKey) {
         if (productKey == null || productKey.isBlank()) {
             throw new IllegalArgumentException("Product key cannot be null or blank.");
@@ -112,14 +122,12 @@ class RecallService {
 
         for (String productId : finishedProductsIds) {
             TreeNode productNode = nodeIndex.get(productId);
-            if (productNode != null && containsNodeId(productNode, rawMaterialKey)) {
+            if (productNode != null && !productNode.getChildren().isEmpty() &&containsNodeId(productNode, rawMaterialKey)) {
                 impactedProducts.add(productNode.getId() + " - " + productNode.getName());
             }
         }
         return Set.copyOf(impactedProducts);
     }
-
-    //TODO: Possibly wire up Recall Report generation in here
 
     private boolean containsNodeId (TreeNode current, String targetId) {
         if (current == null) {
@@ -137,4 +145,23 @@ class RecallService {
         }
         return false;
     }
+
+    public RecallReport generateRecallReport(String rawMaterialKey) {
+        //Check for null or blank
+        if (rawMaterialKey == null || rawMaterialKey.isBlank()) {
+            throw new IllegalArgumentException("Raw material key cannot be null or blank.");
+        }
+        //Find suspect node so name can be read in report
+        TreeNode suspect = nodeIndex.get(rawMaterialKey);
+
+        if (suspect == null) {
+            throw new IllegalArgumentException("Unknown raw material key: " + rawMaterialKey);
+        }
+        //Collect the impacted finished products
+        Set<String> impactedProducts = flagRecall(rawMaterialKey);
+
+        //Build the audit report with suspects, names, matches and timestamps
+        return new RecallReport(suspect.getName(), impactedProducts);
+    }
+
 }
