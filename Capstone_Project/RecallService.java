@@ -23,13 +23,11 @@ class RecallService {
 
 
     public TreeNode registerNode(String id, String name){
+        //Checks for null + blank
+        requireNonBlank(id, "Node ID");
+        requireNonBlank(name, "Name");
+
         //Checks for duplicate IDs
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Node ID must not be null or blank.");
-        }
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Name must not be null or blank.");
-        }
         if (nodeIndex.containsKey(id)) {
             throw new IllegalArgumentException("Node with ID already registered: " + id);
         }
@@ -42,28 +40,17 @@ class RecallService {
     }
 
     public void linkIngredient (String parentKey, String childKey) {
-        //Checks for null, whitespace, or invalid link
-        if (parentKey == null || parentKey.isBlank()) {
-            throw new IllegalArgumentException("Parent Key must not be null or blank");
-        }
-        if (childKey == null || childKey.isBlank()) {
-            throw new IllegalArgumentException("Child Key must not be null or blank");
-        }
+        //Checks for null & whitespace
+        requireNonBlank(parentKey, "Parent Key");
+        requireNonBlank(childKey, "Child Key");
+
+        //Check for invalid link
         if (parentKey.equals(childKey)) {
             throw new IllegalArgumentException("Cannot link node as its own child.");
         }
 
-        TreeNode parent = nodeIndex.get(parentKey);
-
-        if (parent == null) {
-            throw new IllegalArgumentException("Unknown Parent node key: " + parentKey);
-        }
-
-        TreeNode child = nodeIndex.get(childKey);
-
-        if (child == null) {
-            throw new IllegalArgumentException("Unknown child node key: " + childKey);
-        }
+        TreeNode parent = requireNode(parentKey, "Parent node key");
+        TreeNode child = requireNode(childKey, "Child node key");
 
         //Child added to parent tree, then removed from finished products
         parent.addChild(child);
@@ -75,15 +62,9 @@ class RecallService {
     }
 
     public Set<String> getRawMaterials (String productKey) {
-        if (productKey == null || productKey.isBlank()) {
-            throw new IllegalArgumentException("Product key cannot be null or blank.");
-        }
 
-        TreeNode product = nodeIndex.get(productKey);
-
-        if (product == null) {
-            throw new IllegalArgumentException("Unknown product key: " + productKey);
-        }
+        requireNonBlank(productKey, "Product key");
+        TreeNode product = requireNode(productKey, "Product key");
 
         Set<String> rawMaterials = new LinkedHashSet<>();
         collectRawMaterials(product, rawMaterials);
@@ -110,27 +91,24 @@ class RecallService {
     }
 
     public Set<String> flagRecall (String rawMaterialKey) {
-        if (rawMaterialKey == null || rawMaterialKey.isBlank()) {
-            throw new IllegalArgumentException("Raw Material key cannot be null or blank.");
-        }
-        //Suspect -> Possible compromised material
-        TreeNode suspect = nodeIndex.get(rawMaterialKey);
-        if (suspect == null) {
-            throw new IllegalArgumentException("Unknown raw material key: " + rawMaterialKey);
-        }
+
+        requireNonBlank(rawMaterialKey, "Raw material key");
+        requireNode(rawMaterialKey, "Raw material key");
 
         Set<String> impactedProducts = new LinkedHashSet<>();
 
         for (String productId : finishedProductsIds) {
             TreeNode productNode = nodeIndex.get(productId);
-            if (productNode != null && !productNode.getChildren().isEmpty() &&containsNodeId(productNode, rawMaterialKey)) {
+
+            //Skips childless/unlinked nodes so they aren't considered as products
+            if (productNode != null && !productNode.getChildren().isEmpty() && containsNodeId(productNode, rawMaterialKey)) {
                 impactedProducts.add(productNode.getId() + " - " + productNode.getName());
             }
         }
         return Set.copyOf(impactedProducts);
     }
 
-    //DFS Search (Checks for null then checks if node is match) recursively searches until traget is found
+    //DFS Search (Checks for null then checks if node is match) recursively searches until target is found
     private boolean containsNodeId (TreeNode current, String targetId) {
         if (current == null) {
             return false;
@@ -149,21 +127,30 @@ class RecallService {
     }
 
     public RecallReport generateRecallReport(String rawMaterialKey) {
-        //Check for null or blank
-        if (rawMaterialKey == null || rawMaterialKey.isBlank()) {
-            throw new IllegalArgumentException("Raw material key cannot be null or blank.");
-        }
-        //Find suspect node so name can be read in report
-        TreeNode suspect = nodeIndex.get(rawMaterialKey);
 
-        if (suspect == null) {
-            throw new IllegalArgumentException("Unknown raw material key: " + rawMaterialKey);
-        }
         //Collect the impacted finished products
         Set<String> impactedProducts = flagRecall(rawMaterialKey);
-
+        //Find suspect node so name can be read in report
+        TreeNode suspect = nodeIndex.get(rawMaterialKey);
         //Build the audit report with suspects, names, matches and timestamps
         return new RecallReport(suspect.getName(), impactedProducts);
+
+    }
+
+    //Helper for checks instead of methods having their own check logic
+    private void requireNonBlank (String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + " must not be null or blank");
+        }
+    }
+    //Helper for null node checks
+    private TreeNode requireNode(String key, String label) {
+        TreeNode node = nodeIndex.get(key);
+
+        if (node == null) {
+            throw new IllegalArgumentException("Unknown " + label + ": " + key);
+        }
+        return node;
     }
 
 }

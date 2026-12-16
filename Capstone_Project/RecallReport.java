@@ -34,7 +34,7 @@ public class RecallReport {
         return rawMaterialName;
     }
 
-    //Returns view of impacted product names
+    //Returns unmodifiable view of impacted product names
     public Set<String> getImpactedProducts() {
 
         return impactedProducts;
@@ -55,7 +55,7 @@ public class RecallReport {
 
         StringBuilder sb = new StringBuilder();
 
-        sb.append("CONTAMINATED INGREDIENT FOUND: ")
+        sb.append("CHECKING INGREDIENT: ")
                 .append(rawMaterialName)
                 .append(" | NUMBER OF PRODUCTS IMPACTED FOUND: ")
                 .append(getImpactedCount())
